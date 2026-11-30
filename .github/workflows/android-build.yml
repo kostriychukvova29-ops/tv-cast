@@ -9,6 +9,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -19,7 +20,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-
       - name: Install Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -27,17 +27,34 @@ jobs:
 
       - name: Unpack source
         run: |
-          mkdir source
+          mkdir -p source
           unzip -q TV-Cast-Receiver-cloud-build.zip -d source
 
+      - name: Find Android project
+        id: locate
+        run: |
+          settings_file=$(find source -type f \
+            \( -name settings.gradle \
+            -o -name settings.gradle.kts \) \
+            -print -quit)
+
+          if [ -z "$settings_file" ]; then
+            echo "ERROR: Gradle settings file not found."
+            find source -maxdepth 4 -type f | head -100
+            exit 1
+          fi
+
+          project_dir=$(dirname "$settings_file")
+          echo "project_dir=$project_dir" >> "$GITHUB_OUTPUT"
+          echo "Android project found: $project_dir"
+
       - name: Build debug APK
-        working-directory: source
+        working-directory: ${{ steps.locate.outputs.project_dir }}
         run: gradle assembleDebug
-      
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: TV-Cast-Receiver-debug
-          path: source/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ steps.locate.outputs.project_dir }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
