@@ -27,12 +27,19 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Unpack source
+        run: |
+          mkdir source
+          unzip -q TV-Cast-Receiver-cloud-build.zip -d source
+
       - name: Build debug APK
+        working-directory: source
         run: gradle assembleDebug
+      
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: TV-Cast-Receiver-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: source/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
